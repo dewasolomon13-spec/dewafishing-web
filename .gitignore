@@ -1,2 +1,5 @@
 node_modules/
 *.log
+SOUL.md
+.hermes_history
+.skills_prompt_snapshot.json
