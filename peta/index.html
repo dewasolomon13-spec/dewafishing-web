@@ -1,0 +1,77 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://www.googletagmanager.com; frame-src https://www.youtube.com; connect-src 'self' https:; upgrade-insecure-requests"><meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()">
+<meta name="google-site-verification" content="GeOoV_W1RGTWPKIaMRGHMUN1swuWTH0lPZUBH4cjP3w"><link rel="icon" type="image/png" href="/assets/images/favicon.png">
+<title>Peta Titik Memancing & Cuaca Laut | DewaFishing</title><meta name="description" content="Peta interaktif titik memancing Indonesia: klik titik mana pun untuk rating keselamatan, cuaca laut real-time, dan prakiraan 7 hari dari Open-Meteo.">
+<meta property="og:title" content="Peta Titik Memancing & Cuaca Laut | DewaFishing"><meta property="og:description" content="Peta interaktif titik memancing Indonesia: klik titik mana pun untuk rating keselamatan, cuaca laut real-time, dan prakiraan 7 hari dari Open-Meteo."><meta property="og:type" content="article"><meta property="og:site_name" content="DewaFishing"><meta property="og:image" content="https://dewafishing.web.id/assets/thumbnails/default.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://dewafishing.web.id/assets/thumbnails/default.png">
+<link rel="canonical" href="https://dewafishing.web.id/peta/"><link rel="alternate" type="application/rss+xml" title="DewaFishing RSS" href="/feed.xml"><link rel="stylesheet" href="/style.css">
+</head><body>
+<header class="site-header"><a class="logo" href="/"><span class="logo-dot">🌊</span>dewa<b>fishing</b></a>
+<a class="search-pill" href="/#site-search" aria-label="Cari di beranda"><span class="seg">Cari gear, umpan, spot</span><span class="div"></span><span class="seg dim">Semua kategori</span><span class="div"></span><span class="seg dim">Indonesia</span><span class="pill-btn" aria-hidden="true">🔍</span></a>
+<nav class="hnav"><a href="/peta/">Peta</a><a href="/panduan/">Panduan</a><a href="/spot/">Spot</a><a href="/umpan/">Umpan &amp; Rig</a><a href="/gear/">Gear</a><a href="/tentang/">Tentang</a></nav></header>
+<main class="wrap" id="main"><div class="hub-hero"><h1>🗺️ Peta Titik Memancing & Cuaca Laut</h1><p>Klik titik mana pun di perairan Indonesia — dapatkan tinggi gelombang, angin, dan prakiraan 7 hari dari data cuaca real-time Open-Meteo. Gratis, tanpa login.</p></div>
+<div class="map-layout">
+  <div id="map"></div>
+  <aside class="map-panel">
+    <div id="panel-idle"><p>👆 Klik titik mana pun di perairan Indonesia — laut, selat, teluk, atau perairan waduk besar — untuk melihat kondisi cuaca laut real-time dan prakiraan 7 hari.</p><p class="hint">Data cuaca laut: Open-Meteo Marine API (gratis, tanpa login).</p></div>
+    <div id="panel-load" style="display:none"><p>⏳ Mengambil data cuaca laut...</p></div>
+    <div id="panel-data" style="display:none"></div>
+  </aside>
+</div>
+<script src="/assets/vendor/leaflet.js"></script>
+<link rel="stylesheet" href="/assets/vendor/leaflet.css">
+<script>
+const map = L.map('map', {scrollWheelZoom: true}).setView([-2.5, 118], 5);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'}).addTo(map);
+let marker = null;
+map.on('click', async (e) => {
+  const {lat, lng} = e.latlng;
+  if (marker) map.removeLayer(marker);
+  marker = L.circleMarker([lat, lng], {radius: 8, color: '#0284C7', fillOpacity: .8}).addTo(map);
+  document.getElementById('panel-idle').style.display = 'none';
+  document.getElementById('panel-load').style.display = 'block';
+  document.getElementById('panel-data').style.display = 'none';
+  try {
+    const [mar, wx] = await Promise.all([
+      fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=wave_height&daily=wave_height_max,wave_direction_dominant&timezone=auto&forecast_days=7`).then(r => r.json()),
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=wind_speed_10m,temperature_2m,precipitation&daily=wind_speed_10m_max,precipitation_sum,weather_code&timezone=auto&forecast_days=7`).then(r => r.json())
+    ]);
+    renderPanel(lat, lng, mar, wx);
+  } catch (err) {
+    document.getElementById('panel-load').style.display = 'none';
+    document.getElementById('panel-idle').innerHTML = '<p>Gagal memuat data cuaca. Periksa koneksi lalu klik ulang titiknya.</p>';
+    document.getElementById('panel-idle').style.display = 'block';
+  }
+});
+function safety(w) { if (w == null) return ['—', 'chips-none']; if (w < 0.5) return ['Aman', 'chip-green']; if (w < 1.25) return ['Hati-hati', 'chip-amber']; return ['Berbahaya', 'chip-red']; }
+function renderPanel(lat, lng, mar, wx) {
+  document.getElementById('panel-load').style.display = 'none';
+  const pd = document.getElementById('panel-data');
+  const wh = mar.current && mar.current.wave_height != null ? mar.current.wave_height : null;
+  const ws = wx.current && wx.current.wind_speed_10m != null ? wx.current.wind_speed_10m : null;
+  const temp = wx.current && wx.current.temperature_2m != null ? wx.current.temperature_2m : null;
+  const [label, cls] = safety(wh);
+  let rows = '';
+  const days = mar.daily && mar.daily.time ? mar.daily.time : [];
+  for (let i = 0; i < days.length; i++) {
+    const wmax = mar.daily.wave_height_max ? mar.daily.wave_height_max[i] : null;
+    const wspread = wx.daily && wx.daily.wind_speed_10m_max ? wx.daily.wind_speed_10m_max[i] : null;
+    const rain = wx.daily && wx.daily.precipitation_sum ? wx.daily.precipitation_sum[i] : null;
+    const [, c] = safety(wmax);
+    rows += `<tr><td>${days[i]}</td><td>${wmax != null ? wmax + ' m' : '—'}</td><td>${wspread != null ? wspread + ' km/j' : '—'}</td><td>${rain != null ? rain + ' mm' : '—'}</td><td><span class="chip ${c}">${safety(wmax)[0]}</span></td></tr>`;
+  }
+  pd.innerHTML = `<h2>📍 ${lat.toFixed(3)}°, ${lng.toFixed(3)}°</h2>
+    <div class="chips"><span class="chip ${cls}">Gelombang: ${wh != null ? wh + ' m' : '—'} · ${label}</span>
+    <span class="chip chip-blue">Angin: ${ws != null ? ws + ' km/j' : '—'}</span>
+    <span class="chip chip-blue">Suhu: ${temp != null ? temp + '°C' : '—'}</span></div>
+    <h3>Prakiraan 7 hari</h3><div class="table-responsive"><table><thead><tr><th>Tanggal</th><th>Gelombang</th><th>Angin</th><th>Hujan</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="hint">Data: Open-Meteo Marine API (CC BY 4.0). Rating indikatif — selalu utamakan keselamatan.</p>`;
+  pd.style.display = 'block';
+}
+</script></main>
+<footer class="site-footer"><div class="fcols">
+<div><h4>DewaFishing</h4><a href="/tentang/">Tentang kami</a><a href="/contact/">Kontak</a><a href="/panduan/">Semua panduan</a></div>
+<div><h4>Konten</h4><a href="/peta/">Peta &amp; cuaca</a><a href="/spot/">Spot memancing</a><a href="/umpan/">Umpan &amp; rig</a><a href="/gear/">Gear &amp; review</a></div>
+<div><h4>Legal</h4><a href="/privacy/">Kebijakan Privasi</a><a href="/terms/">Ketentuan</a><a href="/disclaimer/">Disclaimer</a></div>
+</div><div class="fbottom"><span>© 2026 DewaFishing · panduan memancing Indonesia</span><a href="/">dewafishing.web.id</a></div></footer>
+</body></html>
