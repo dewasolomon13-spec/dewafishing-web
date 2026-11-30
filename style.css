@@ -105,6 +105,7 @@ table{width:100%;border-collapse:collapse}
 th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:.92rem}
 th{background:var(--foam);color:var(--deep)}
 .inline-fig{margin:20px 0}.inline-fig img{width:100%;height:auto;border-radius:12px;display:block}.inline-fig figcaption{color:var(--muted);font-size:.82rem;margin-top:8px}
+figure.inline-fig{margin:20px 0}
 .map-layout{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin:22px 0;align-items:start}
 #map{height:520px;border-radius:16px;border:1px solid var(--line);z-index:1}
 .map-panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;min-height:320px}
